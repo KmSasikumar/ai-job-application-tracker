@@ -1,0 +1,1666 @@
+<!doctype html>
+<!-- DESIGN
+     Subject: a private dashboard where a fresher follows every frontend and full-stack application from saved to answered.
+     Palette: #12172B night (page), #0B0F1F deep (below ground, footer), #26304F pane (unlit glass), #FFCF85 lamp (replies, primary action), #FFA6A3 rose (overdue and closed), #EFF1FA text with #B3BCD8 for quiet text.
+     Type: Big Shoulders Display, drawn from Chicago's towers, for headlines and figures. Instrument Sans for everything you read or operate.
+     Layout: the pipeline is a glass building you climb, followed by what is due, the full list, then a skyline of roles across the street.
+     Signature: the lit window. It is an application in the building, a status marker in each table row, a unit of the match meter, and a skill in each recommended role.
+     Motion: in Quality Picks, windows switch on one by one as you scroll. Each is a skill the listing wants and you have, so the light is the match score.
+     Rejected: a sidebar, four equal stat cards and a kanban board on black. It treats a job search like admin, and could belong to any software product.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Job Application Tracker dashboard</title>
+<meta name="description" content="Track frontend and full-stack applications from saved to offer, see which follow-ups are due and find the roles that fit your skills.">
+<meta name="theme-color" content="#12172B">
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500..800&family=Instrument+Sans:wght@400..700&display=swap");
+:root{
+  --night:#12172B;--deep:#0B0F1F;--pane:#26304F;--lamp:#FFCF85;--rose:#FFA6A3;--text:#EFF1FA;--quiet:#B3BCD8;--ink:#231A10;
+  --line:rgba(190,202,240,.17);--line-strong:rgba(190,202,240,.4);
+  --display:"Big Shoulders Display","Arial Narrow",sans-serif;--body:"Instrument Sans","Segoe UI",sans-serif;
+  --w-text:400;--w-mid:550;--w-bold:650;--w-display:700;
+  --s1:6px;--s2:12px;--s3:20px;--s4:32px;--s5:56px;--s6:clamp(76px,9vw,136px);
+  --gut:clamp(16px,4vw,60px);
+  --r-window:3px;--r-control:10px;--r-panel:22px;
+  --settle:cubic-bezier(.2,.8,.2,1);--switch:cubic-bezier(.3,1.5,.5,1);
+}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{color-scheme:dark;scroll-padding-top:92px;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--night);color:var(--text);font:var(--w-text) 16px/1.5 var(--body);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;overflow-x:clip;position:relative}
+ul,ol{list-style:none;padding:0}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+img{display:block;width:100%;height:100%;object-fit:cover;background:#29304f}
+svg{display:block;flex:none}
+h1,h2{font-family:var(--display);font-weight:var(--w-display);line-height:.92;letter-spacing:-.012em;text-wrap:balance}
+h2{font-size:clamp(46px,5.4vw,84px)}
+:focus-visible{outline:2px solid var(--lamp);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.quiet{color:var(--quiet)}
+.glass{background:linear-gradient(155deg,rgba(116,132,190,.25),rgba(43,53,92,.48) 60%,rgba(34,42,74,.6));border:1px solid var(--line);border-top-color:rgba(216,224,252,.36);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:0 19px;border-radius:var(--r-control);font-weight:var(--w-bold);white-space:nowrap;transition:transform .28s var(--switch),background-color .2s var(--settle),border-color .2s var(--settle)}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:scale(.97)}
+.btn.lamp{background:var(--lamp);color:var(--ink)}
+.btn.lamp:hover{background:#ffdea9}
+.btn.line{border:1px solid var(--line-strong)}
+.btn.line:hover{background:rgba(190,202,240,.12);border-color:var(--quiet)}
+.btn:disabled{color:var(--lamp);border-color:transparent;background:none;padding-left:0;cursor:default;transform:none}
+
+/* The window: the same object at every size */
+.pane{position:relative;display:grid;place-items:center;border-radius:var(--r-window);border:1px solid rgba(190,202,240,.22);background:var(--pane);color:var(--text)}
+.pane[data-s=Saved]{background:rgba(18,23,43,.65);border:1px dashed #8f9bc2}
+.pane[data-s=Applied]{background:linear-gradient(160deg,#465583,#303c63);border-color:#6d7cab}
+.pane[data-s=Screening]{background:linear-gradient(160deg,#775f48,#51443f);border-color:#a98a62;color:#FFE7C0}
+.pane[data-s=Interview]{background:linear-gradient(160deg,#eab36c,#c98d4c);border-color:#f3c382;color:var(--ink)}
+.pane[data-s=Offer]{background:linear-gradient(160deg,#fff0cd,var(--lamp));border-color:#fff3d8;color:var(--ink);box-shadow:0 0 26px rgba(255,207,133,.5)}
+.pane[data-s=Rejected]{background:repeating-linear-gradient(0deg,#2b2536 0 5px,#211d2d 5px 7px);border-color:#75566a;color:var(--rose)}
+.mini{width:15px;height:20px;flex:none}
+.mini[data-s=Offer]{box-shadow:0 0 10px rgba(255,207,133,.55)}
+
+/* Header */
+.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:74px;padding:12px var(--gut);background:rgba(18,23,43,.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.brand{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:var(--w-bold);line-height:1.25;text-decoration:none}
+.brand:hover .mini{transform:scale(1.18)}
+.brand .mini{transition:transform .3s var(--switch)}
+
+/* Opening */
+.hero{position:relative;overflow:clip;padding:clamp(26px,4.2vw,62px) var(--gut) clamp(54px,6vw,92px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,590px);gap:clamp(30px,5vw,84px);align-items:center;isolation:isolate}
+.sky{position:absolute;inset:-60px 0 0;z-index:-2}
+.sky img{height:112%}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#12172B 6%,rgba(18,23,43,.94) 44%,rgba(18,23,43,.55) 78%,rgba(18,23,43,.7)),linear-gradient(0deg,#12172B,transparent 38%)}
+h1{font-size:clamp(66px,8.6vw,132px);line-height:.86}
+.lead{max-width:44ch;margin-top:24px;font-size:18px;color:#d3d9ec}
+.nudge{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-top:12px;font-weight:var(--w-mid);text-decoration-color:var(--rose);text-underline-offset:5px;text-decoration-thickness:1px}
+.nudge svg{color:var(--rose);transition:transform .3s var(--switch)}
+.nudge:hover svg{transform:translateY(4px)}
+.stats{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:20px;margin-top:clamp(24px,3vw,42px);max-width:620px}
+.stats div{display:flex;flex-direction:column}
+.stats dd{order:-1;font:var(--w-display) clamp(54px,4.8vw,74px)/.9 var(--display)}
+.stats dt{margin-top:7px;font-size:15px;color:#d3d9ec}
+.stats .lit dd{color:var(--lamp)}
+
+/* Building */
+.tower{position:relative;border-radius:14px 14px 5px 5px;overflow:hidden;box-shadow:0 46px 90px -34px rgba(3,5,14,.9)}
+.torch{position:absolute;left:-180px;top:-180px;width:360px;height:360px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,207,133,.2),transparent 68%);opacity:0;transition:opacity .4s var(--settle)}
+.tower:hover .torch{opacity:1}
+.floor{position:relative;display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;border-top:1px solid var(--line);transition:background-color .25s var(--settle)}
+.floor:first-of-type{border-top:0}
+.floor:hover{background:rgba(190,202,240,.05)}
+.floor.on{background:rgba(255,207,133,.1)}
+.floor.drop{background:rgba(255,207,133,.22)}
+.floor[data-stage=Rejected]{background:rgba(11,15,31,.82);border-top:5px solid #46517b}
+.floor[data-stage=Rejected].drop{background:#45303f}
+.floor-btn{display:flex;align-items:center;gap:12px;width:100%;height:100%;min-height:68px;padding:0 8px 0 20px;text-align:left;font-weight:var(--w-mid)}
+.floor-btn:focus-visible{outline-offset:-4px}
+.floor-btn b{min-width:26px;font:var(--w-display) 42px/1 var(--display);transition:transform .3s var(--switch)}
+.floor-btn:hover b{transform:translateY(-3px)}
+.floor.on .floor-btn{color:var(--lamp)}
+.panes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;padding:9px 18px 9px 6px}
+.panes .pane{height:59px;font-weight:var(--w-bold);font-size:15px;padding:0}
+.panes button{transition:transform .3s var(--switch)}
+.panes button::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:currentColor;opacity:0}
+.panes button:hover,.panes button[aria-expanded=true]{transform:translateY(-4px) scale(1.05);z-index:2}
+.panes button:active{transform:scale(.96)}
+.panes .empty{background:rgba(15,20,39,.42);border-color:rgba(190,202,240,.09)}
+.late::after{content:"";position:absolute;right:-4px;top:-4px;width:12px;height:12px;border-radius:50%;background:var(--rose);border:2px solid var(--night)}
+.boot .floor{animation:rise .9s var(--settle) backwards;animation-delay:calc(var(--i)*70ms)}
+.boot .panes button{animation:flicker .8s steps(1,end) backwards;animation-delay:calc(var(--n)*75ms + .12s)}
+.hero h1,.hero .lead,.hero .stats{animation:rise .85s var(--settle) backwards}
+.hero .lead{animation-delay:.08s}.hero .stats{animation-delay:.16s}
+@keyframes rise{from{transform:translateY(26px)}}
+@keyframes flicker{0%{opacity:.4}28%{opacity:1}40%{opacity:.5}58%{opacity:1}68%{opacity:.7}100%{opacity:1}}
+
+/* Follow-ups */
+.follow{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr) minmax(0,1.1fr);gap:clamp(24px,3.4vw,54px);padding:clamp(38px,5vw,74px) var(--gut) 0;align-items:start}
+.follow-intro p{margin-top:16px;max-width:34ch}
+.lamp-photo{margin-top:28px;aspect-ratio:4/3;overflow:hidden;border-radius:4px 90px 4px 4px;background:#29304f}
+.overdue{border-radius:var(--r-panel);padding:24px 26px 12px;box-shadow:0 34px 64px -36px rgba(3,5,14,.95)}
+.upcoming{padding-top:25px}
+.follow h3{display:flex;align-items:baseline;gap:12px;font:var(--w-display) 32px/1 var(--display);padding-bottom:16px}
+.follow h3 span{font-size:32px;color:var(--lamp)}
+.overdue h3,.overdue h3 span,.overdue .when{color:var(--rose)}
+.due-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:15px 0;border-top:1px solid var(--line)}
+.due-item b{font-weight:var(--w-bold)}
+.due-item p{line-height:1.4}
+.when{font-size:15px;color:var(--quiet)}
+.tick{width:46px;height:46px;border-radius:50%;border:1px solid var(--line-strong);display:grid;place-items:center;transition:transform .3s var(--switch),background-color .2s var(--settle),color .2s var(--settle)}
+.tick:hover{background:var(--lamp);color:var(--ink);transform:scale(1.08)}
+.tick:active{transform:scale(.94)}
+.clear{padding:14px 0 18px;color:var(--quiet)}
+
+/* Applications */
+.apps{padding:var(--s6) var(--gut) 0}
+.apps-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:22px 40px}
+.search{position:relative;flex:0 1 370px}
+.search svg{position:absolute;left:15px;top:16px;color:var(--quiet);pointer-events:none}
+.search input{width:100%;height:50px;padding:0 14px 0 44px;border-radius:var(--r-control);border:1px solid var(--line-strong);background:rgba(38,48,79,.6);transition:border-color .2s var(--settle)}
+.search input:hover{border-color:var(--quiet)}
+::placeholder{color:var(--quiet);opacity:1}
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:26px 0 12px}
+.filters button{min-height:44px;padding:0 15px;border-radius:99px;color:var(--quiet);font-weight:var(--w-mid);transition:background-color .2s var(--settle),color .2s var(--settle),transform .28s var(--switch)}
+.filters button:hover{color:var(--text);background:rgba(190,202,240,.12)}
+.filters button:active{transform:scale(.95)}
+.filters button[aria-pressed=true]{background:var(--lamp);color:var(--ink)}
+.filters p{margin-left:auto;color:var(--quiet);font-size:15px}
+table{width:100%;border-collapse:collapse}
+th{padding:12px 14px 12px 0;text-align:left;font-size:14px;font-weight:var(--w-mid);color:var(--quiet);border-bottom:1px solid var(--line-strong)}
+td{padding:10px 14px 10px 0;border-bottom:1px solid var(--line);line-height:1.35}
+tbody tr{transition:background-color .2s var(--settle)}
+tbody tr:hover{background:linear-gradient(90deg,rgba(255,207,133,.09),transparent 70%)}
+.co{display:inline-flex;align-items:center;gap:14px;min-height:44px;padding:0;text-align:left;font-weight:var(--w-bold);font-size:17px}
+.co .mini{transition:transform .3s var(--switch)}
+.co:hover .mini{transform:scale(1.25)}
+.co:hover span{text-decoration:underline;text-decoration-color:var(--lamp);text-underline-offset:5px}
+select{appearance:none;-webkit-appearance:none;cursor:pointer;background:#28324f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23EFF1FA' stroke-width='1.8'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 13px center}
+option{background:#1d2540;color:var(--text)}
+.status{height:44px;width:138px;padding:0 32px 0 13px;border-radius:var(--r-control);border:1px solid var(--line);font-weight:var(--w-mid);transition:border-color .2s var(--settle)}
+.status:hover{border-color:var(--lamp)}
+.score{display:flex;align-items:center;gap:12px;font-weight:var(--w-bold)}
+.meter{width:47px;height:15px;background:linear-gradient(90deg,var(--lamp) var(--m),#46517b var(--m));-webkit-mask:repeating-linear-gradient(90deg,#000 0 7px,transparent 7px 10px);mask:repeating-linear-gradient(90deg,#000 0 7px,transparent 7px 10px)}
+.none{padding:40px 0;max-width:48ch;color:var(--quiet)}
+.yours{display:grid;grid-template-columns:190px minmax(0,1fr) auto;gap:28px;align-items:center;margin-top:38px}
+.yours figure{height:118px;overflow:hidden;border-radius:4px;background:#29304f}
+.yours p{max-width:58ch}
+
+/* Picks: a skyline built from listings */
+.picks{position:relative;margin-top:var(--s6);padding-top:clamp(80px,12vw,180px);isolation:isolate;overflow:clip}
+.street{position:absolute;inset:0 0 auto;height:min(760px,75%);z-index:-1}
+.street::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#12172B,rgba(18,23,43,.72) 50%,rgba(18,23,43,.66) 76%,#12172B)}
+.picks-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,470px);gap:20px 60px;align-items:end;padding:0 var(--gut)}
+.picks-head h2{font-size:clamp(66px,9.4vw,148px);line-height:.84}
+.picks-head p{font-size:17px}
+.skyline{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:auto auto;column-gap:20px;padding:50px var(--gut) 20px}
+.pick{display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:0}
+.block{align-self:end;padding:16px 12px 12px;border-radius:9px 9px 0 0;border-bottom:4px solid #6573a4}
+.pct{display:flex;align-items:baseline;gap:8px;padding:0 3px 12px;font:var(--w-display) 62px/.9 var(--display)}
+.pct small{font:var(--w-text) 15px/1 var(--body);color:var(--text)}
+.skills{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.skills li:last-child:nth-child(odd){grid-column:1/-1}
+.skill{width:100%;height:46px;padding:0 4px;overflow:hidden;font-size:14px;font-weight:var(--w-mid);background:#1c2440;transition:transform .28s var(--switch),border-color .2s var(--settle)}
+.skill:hover{transform:scale(1.05);border-color:var(--lamp)}
+.skill:active{transform:scale(.96)}
+.skill i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;background:linear-gradient(160deg,#ffe9bd,#f7be6b);color:var(--ink);opacity:0;pointer-events:none}
+.ground{display:flex;flex-direction:column;align-items:flex-start;padding:20px 4px 0}
+.ground h3{font-weight:var(--w-bold);font-size:19px;line-height:1.25}
+.ground .why{margin:12px 0 10px;line-height:1.48}
+.ground .learn{margin-bottom:18px;color:var(--lamp);font-size:15px}
+.ground .btn{margin-top:auto}
+
+footer{margin-top:var(--s6);padding:clamp(48px,6vw,86px) var(--gut) 34px;background:var(--deep)}
+.last{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:26px}
+.legal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 30px;margin-top:52px;padding-top:22px;border-top:1px solid var(--line);color:var(--quiet);font-size:15px}
+
+/* Things above the page */
+.pop{position:absolute;z-index:30;width:280px;padding:18px;border-radius:16px;background:#2a3456;border:1px solid var(--line-strong);box-shadow:0 28px 60px -12px rgba(3,5,14,.9)}
+.pop strong{font:var(--w-display) 29px/1 var(--display)}
+.pop ul{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0}
+.pop li button{width:100%;min-height:44px;padding:0 12px;text-align:left;border-radius:8px;background:rgba(190,202,240,.13);font-weight:var(--w-mid);transition:background-color .2s var(--settle)}
+.pop li button:hover{background:rgba(190,202,240,.3)}
+.pop li button:active{transform:scale(.97)}
+.pop li button[aria-pressed=true]{background:var(--lamp);color:var(--ink)}
+.pop .btn{width:100%}
+dialog{margin:auto;width:min(650px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:clamp(20px,4vw,34px);border-radius:var(--r-panel);border:1px solid var(--line-strong);background:#202945;color:var(--text);box-shadow:0 50px 100px rgba(3,5,14,.8)}
+dialog::backdrop{background:rgba(8,11,24,.78)}
+dialog h2{font-size:48px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:17px;margin:24px 0}
+.wide{grid-column:1/-1}
+.fields label{display:block;margin-bottom:6px;font-weight:var(--w-mid)}
+.fields input,.fields select{width:100%;height:48px;padding:0 13px;border-radius:var(--r-control);border:1px solid var(--line-strong);background-color:#151b31}
+.fields input:hover,.fields select:hover{border-color:var(--quiet)}
+.fields small{display:block;margin-top:6px;font-size:14px;line-height:1.4;color:var(--quiet)}
+.actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
+#remove{margin-right:auto;color:var(--rose)}
+.toast{position:fixed;z-index:50;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 24px);padding:8px 10px 8px 20px;border-radius:12px;background:var(--text);color:#171d34;font-weight:var(--w-mid);line-height:1.35;box-shadow:0 22px 50px -10px rgba(3,5,14,.9)}
+.toast button{min-height:44px;padding:0 12px;border-radius:8px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.toast button:hover{background:#d6dbec}
+.toast button:active{transform:scale(.96)}
+.toast button:focus-visible{outline-color:#171d34;outline-offset:-3px}
+
+.js .rv{opacity:0;transform:translateY(38px)}
+.js .rv.in{opacity:1;transform:none;transition:opacity .75s var(--settle) var(--d,0s),transform .95s var(--settle) var(--d,0s)}
+
+@media(max-width:1180px){
+  .hero{grid-template-columns:minmax(0,1fr)}
+  .hero::before{background:linear-gradient(0deg,#12172B,rgba(18,23,43,.86) 60%,rgba(18,23,43,.82))}
+  .follow{grid-template-columns:1fr 1fr}
+  .follow-intro{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:0 40px;align-items:end}
+  .lamp-photo{margin:0;aspect-ratio:16/8;grid-column:2;grid-row:1/3}
+  .skyline{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(282px,78vw);overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-left:var(--gut);scrollbar-color:#6573a4 transparent;padding-bottom:28px}
+  .pick{scroll-snap-align:start}
+}
+@media(max-width:780px){
+  .bar{gap:10px}.brand{font-size:15px}.bar .btn{padding:0 14px}
+  .stats{grid-template-columns:1fr 1fr;gap:22px}
+  .floor{grid-template-columns:106px minmax(0,1fr)}
+  .floor-btn{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:6px 4px 6px 14px;font-size:15px}
+  .floor-btn b{font-size:32px}
+  .panes{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:9px 12px 9px 2px}
+  .panes .pane{height:54px;font-size:14px}
+  .panes .empty:nth-child(n+6){display:none}
+  .follow,.follow-intro,.picks-head{grid-template-columns:minmax(0,1fr)}
+  .lamp-photo{grid-column:auto;grid-row:auto;margin-top:22px}
+  .upcoming{padding-top:0}
+  .search{flex-basis:100%}
+  .filters p{width:100%;margin:6px 0 0}
+  thead{display:none}
+  table,tbody{display:block}
+  tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:15px 0;border-bottom:1px solid var(--line)}
+  td{padding:0;border:0}
+  td:nth-child(1){grid-area:1/1}td:nth-child(2){grid-area:2/1}td:nth-child(3){grid-area:3/1}td:nth-child(4){grid-area:4/1}
+  td:nth-child(5){grid-area:2/2/5/3;align-self:end}td:nth-child(6){grid-area:1/2;align-self:center;justify-self:end}
+  .yours{grid-template-columns:104px minmax(0,1fr);gap:18px}
+  .yours .btn{grid-column:1/-1;justify-self:start}
+}
+@media(max-width:480px){.fields{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .js .rv{opacity:1;transform:none}
+}
+</style>
+<style>/* nova: the page never scrolls sideways */html,body{overflow-x:clip}</style></head>
+<body id="top">
+
+<header class="bar">
+  <a class="brand" href="#top"><i class="pane mini" data-s="Offer" aria-hidden="true"></i><span>AI Job Application Tracker dashboard</span></a>
+  <button class="btn lamp" type="button" data-open>
+    <svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 1v12M1 7h12"/></svg>
+    <span>Add<span class="sr"> an application</span></span>
+  </button>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="sky" id="sky"><img src="./assets/city-apartments-at-dusk.jpg" alt="Tall residential and office buildings in Bengaluru just after sunset, a scattering of warm lit windows against deep indigo facades, last mauve light at the horizon, photographed from a rooftop with an 85mm lens, calm and hopeful mood" data-image-type="hero"></div>
+    <div>
+      <h1 id="hero-title">Every reply switches a light on.</h1>
+      <p class="lead">This building is your job search. Each window is one application, and it moves up a floor when you do. Choose a window to change its status.</p>
+      <a class="nudge" href="#followups"><span id="nudge"></span><svg width="14" height="16" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1v13M1.5 9L7 14.500 12.500 9"/></svg></a>
+      <dl class="stats" aria-label="Overview">
+        <div><dt>Total applications</dt><dd id="s-total"></dd></div>
+        <div><dt>Interviews</dt><dd id="s-interviews"></dd></div>
+        <div class="lit"><dt>Offers</dt><dd id="s-offers"></dd></div>
+        <div><dt>Response rate</dt><dd id="s-rate"></dd></div>
+      </dl>
+    </div>
+    <div class="tower glass boot" id="tower" role="group" aria-label="Status pipeline"><div class="torch" id="torch"></div></div>
+  </section>
+
+  <section class="follow" id="followups" aria-labelledby="follow-title">
+    <div class="follow-intro rv">
+      <h2 id="follow-title">Follow-ups Due</h2>
+      <p class="quiet"><span id="today"></span>. A short, polite note is enough. Tick each one off as you send it.</p>
+      <div class="lamp-photo"><img src="./assets/desk-lamp-evening-notebook.jpg" alt="A young person's hand holding a pen over a blank open notebook on a small wooden desk, single warm brass lamp, dark blue evening window behind, 50mm lens from the side at desk height, quiet and focused mood" data-image-type="card" loading="lazy" decoding="async"></div>
+    </div>
+    <div class="overdue glass rv" style="--d:.1s">
+      <h3>Overdue <span id="n-late"></span></h3>
+      <ul id="late"></ul>
+      <p class="clear" id="late-clear">Nothing is late. Good place to be.</p>
+    </div>
+    <div class="upcoming rv" style="--d:.2s">
+      <h3>Upcoming <span id="n-soon"></span></h3>
+      <ul id="soon"></ul>
+      <p class="clear" id="soon-clear">Nothing planned. Give an application a follow-up date and it will wait here.</p>
+    </div>
+  </section>
+
+  <section class="apps" id="applications" aria-labelledby="apps-title">
+    <div class="apps-head rv">
+      <h2 id="apps-title">Applications</h2>
+      <div class="search" role="search">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.500"/><path d="M12.200 12.200L16 16"/></svg>
+        <label class="sr" for="q">Search applications</label>
+        <input id="q" type="search" placeholder="Company, role or city" autocomplete="off">
+      </div>
+    </div>
+    <div class="filters rv" id="filters" role="group" aria-label="Filter by status" style="--d:.08s"><p id="shown" aria-live="polite"></p></div>
+    <div class="rv" style="--d:.16s">
+      <table id="table">
+        <thead><tr><th scope="col">Company</th><th scope="col">Role</th><th scope="col">Location</th><th scope="col">Applied</th><th scope="col">Status</th><th scope="col">Match score</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="none" id="none" hidden></p>
+    </div>
+    <div class="yours rv">
+      <figure><img src="./assets/student-walking-home-evening.jpg" alt="A recent graduate with a canvas backpack walking past softly lit shopfronts in an Indian city at blue hour, seen from behind, shallow depth of field, 35mm lens at shoulder height, relaxed and optimistic mood" data-image-type="card" loading="lazy" decoding="async"></figure>
+      <p id="sample-text"></p>
+      <button class="btn line" id="sample-btn" type="button"></button>
+    </div>
+  </section>
+
+  <section class="picks" id="picks" aria-labelledby="picks-title">
+    <div class="street"><img src="./assets/office-street-at-night.jpg" alt="A quiet street of modern mid-rise glass offices at night after light rain, amber interior light spilling onto wet paving, deep navy sky, wide 24mm view from across the road, inviting and still mood" data-image-type="background"></div>
+    <div class="picks-head rv">
+      <h2 id="picks-title">Quality Picks</h2>
+      <p>Each building is a role and each window is a skill it asks for. Lit means you have it, dark means it is next to learn. Learned something new? Choose its window and your match updates.</p>
+    </div>
+    <div class="skyline" id="skyline" tabindex="0" role="group" aria-label="Recommended roles"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="last">
+    <h2>One more window tonight?</h2>
+    <button class="btn lamp" type="button" data-open>Add an application</button>
+  </div>
+  <div class="legal"><p>&copy; <span id="year">2026</span> AI Job Application Tracker dashboard</p><p>Saved in this browser, on this device. No login.</p></div>
+</footer>
+
+<div class="pop" id="pop" role="dialog" aria-labelledby="pop-name" hidden>
+  <strong id="pop-name"></strong><p id="pop-role"></p>
+  <ul id="pop-stages"></ul>
+  <button class="btn line" id="pop-edit" type="button">Edit details</button>
+</div>
+
+<dialog id="dialog" aria-labelledby="form-title">
+  <form id="form">
+    <h2 id="form-title">Add an application</h2>
+    <div class="fields">
+      <div><label for="f-company">Company</label><input id="f-company" name="company" required maxlength="60"></div>
+      <div><label for="f-role">Role</label><input id="f-role" name="role" required maxlength="80" placeholder="Junior React Developer"></div>
+      <div><label for="f-location">Location</label><input id="f-location" name="location" maxlength="60" placeholder="City or Remote"></div>
+      <div><label for="f-status">Status</label><select id="f-status" name="status"></select></div>
+      <div class="wide"><label for="f-skills">Skills in the listing</label><input id="f-skills" name="skills" placeholder="React, TypeScript, Docker"><small id="skill-help"></small></div>
+      <div><label for="f-match">Match score, %</label><input id="f-match" name="match" type="number" min="0" max="100" inputmode="numeric"></div>
+      <div id="applied-field"><label for="f-applied">Applied date</label><input id="f-applied" name="applied" type="date"></div>
+      <div><label for="f-due">Follow-up date</label><input id="f-due" name="due" type="date"></div>
+      <div><label for="f-action">Next action</label><input id="f-action" name="action" maxlength="90" placeholder="Email the recruiter"></div>
+      <small class="wide" id="due-help">Leave the follow-up date blank and one is suggested for the status you chose.</small>
+    </div>
+    <div class="actions">
+      <button class="btn line" id="remove" type="button">Remove</button>
+      <button class="btn line" id="cancel" type="button">Cancel</button>
+      <button class="btn lamp" id="submit" type="submit">Add application</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" hidden><span id="toast-text" role="status"></span><button id="undo" type="button">Undo</button></div>
+
+<script>
+/* =====================================================================
+   YOUR DATA. Replace the samples below with your own applications.
+   Dates are YYYY-MM-DD. Status is Saved, Applied, Screening, Interview,
+   Offer or Rejected. Use "" for anything you have not set.
+   SAMPLES_WRITTEN_ON keeps sample dates close to today. Set it to ""
+   when you paste in real applications, so your dates stay exact.
+   Changes made on the page are saved in the browser and take priority:
+   press "Clear samples", then "Restore samples" to load an edited list.
+   All companies and listings here are fictional.
+   ===================================================================== */
+const SAMPLES_WRITTEN_ON = "2026-12-24";
+const MY_SKILLS = ["HTML","CSS","JavaScript","TypeScript","React","Node.js","Express","MongoDB","SQL","Git","REST APIs","Figma","Jest"];
+const SAMPLE_APPLICATIONS = [
+  {company:"Kitewing Labs",role:"Frontend Developer Intern",location:"Bengaluru",applied:"2026-12-21",status:"Applied",match:84,due:"2026-12-29",action:"Check in with the recruiter by email"},
+  {company:"Cobalt Row",role:"Junior Full-Stack Developer",location:"Mumbai",applied:"2026-12-18",status:"Applied",match:79,due:"2026-12-31",action:"Ask about the hiring timeline"},
+  {company:"Farrowtech",role:"Web Developer Trainee",location:"Kochi",applied:"2026-12-17",status:"Applied",match:77,due:"",action:""},
+  {company:"Marrowfield",role:"Junior React Developer",location:"Pune",applied:"2026-12-14",status:"Applied",match:88,due:"2026-12-22",action:"Email the recruiter for an update"},
+  {company:"Brightloom",role:"MERN Stack Developer",location:"Gurugram",applied:"2026-12-11",status:"Screening",match:83,due:"2026-12-23",action:"Return the take-home coding task"},
+  {company:"Tidal Ledger",role:"Full-Stack Developer Trainee",location:"Hyderabad",applied:"2026-12-09",status:"Screening",match:81,due:"2026-12-28",action:"Prepare for the screening call"},
+  {company:"Oakpath Health",role:"Graduate Frontend Engineer",location:"Remote",applied:"2026-12-04",status:"Interview",match:91,due:"2026-12-24",action:"Confirm the technical interview slot"},
+  {company:"Pixelmoor",role:"UI Developer",location:"Chennai",applied:"2026-11-30",status:"Interview",match:86,due:"2026-12-21",action:"Send a thank-you note for round one"},
+  {company:"Quillstack",role:"Node.js Developer, Fresher",location:"Noida",applied:"2026-11-24",status:"Rejected",match:62,due:"",action:""},
+  {company:"Lanternbay",role:"Associate Software Engineer",location:"Bengaluru",applied:"2026-11-18",status:"Offer",match:89,due:"2026-12-30",action:"Reply to the offer letter"},
+  {company:"Sunfold Studio",role:"Frontend Developer, Fresher",location:"Remote",applied:"",status:"Saved",match:90,due:"2026-12-29",action:"Finish the cover letter and apply"},
+  {company:"Nodeharbour",role:"Graduate Software Engineer",location:"Hyderabad",applied:"",status:"Saved",match:74,due:"",action:""}
+];
+/* Match % is worked out from MY_SKILLS, so only list what each role asks for. */
+const QUALITY_PICKS = [
+  {id:"fernlight",company:"Fernlight",role:"Junior Frontend Engineer",location:"Bengaluru",skills:["React","TypeScript","JavaScript","HTML","CSS","Figma","Jest","Git","REST APIs","SQL","Storybook"],why:"Close to your daily toolkit. Designs arrive in Figma and every component ships with tests."},
+  {id:"harbourgrid",company:"Harbourgrid",role:"Full-Stack Developer, Fresher",location:"Pune",skills:["React","Node.js","Express","MongoDB","JavaScript","REST APIs","Git","Docker"],why:"A true MERN role that is open to freshers, so you would work on both sides of the app."},
+  {id:"plainfare",company:"Plainfare",role:"Associate Web Developer",location:"Hyderabad",skills:["JavaScript","HTML","CSS","Node.js","SQL","Git","AWS"],why:"A steady mix of web pages and small services, with SQL as a core part of the work."},
+  {id:"mosswood",company:"Mosswood Digital",role:"React Developer Trainee",location:"Remote",skills:["React","JavaScript","HTML","CSS","Git","Next.js"],why:"Trainee level and remote, with interface work from the start. Next.js builds on React."},
+  {id:"arcwell",company:"Arcwell",role:"Graduate Product Engineer",location:"Chennai",skills:["TypeScript","React","Node.js","SQL","GraphQL"],why:"TypeScript runs from screen to server here, which makes it a good place to grow full-stack."}
+];
+/* ================= End of data. The app starts here. ================= */
+
+const STAGES = ["Saved","Applied","Screening","Interview","Offer","Rejected"];
+const FLOORS = ["Offer","Interview","Screening","Applied","Saved","Rejected"];
+const NEXT = {Saved:[2,"Finish and send the application"],Applied:[7,"Check in with the recruiter"],Screening:[2,"Prepare for the screening call"],Interview:[1,"Confirm the interview time"],Offer:[3,"Reply to the offer"],Rejected:null};
+const KEY = "six-stage-track-v1", SKILL_KEY = "lit-skills-v1";
+const $ = id => document.getElementById(id);
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp = n => Math.max(0,Math.min(1,n));
+const uid = () => "a"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const el = (tag,cls,html) => { const n=document.createElement(tag); if(cls) n.className=cls; if(html) n.innerHTML=html; return n; };
+
+/* Dates */
+const pad = n => String(n).padStart(2,"0");
+const iso = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const toDate = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
+const today = () => iso(new Date());
+const shift = (s,n) => { const d=toDate(s); d.setDate(d.getDate()+n); return iso(d); };
+const plus = n => shift(today(),n);
+const gap = s => Math.round((toDate(s)-toDate(today()))/864e5);
+const nice = s => toDate(s).toLocaleDateString("en-GB",{day:"numeric",month:"short",...(s.slice(0,4)===today().slice(0,4)?{}:{year:"numeric"})});
+const isLate = a => !!a.due && gap(a.due)<0;
+
+/* Storage */
+const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } };
+const write = (k,v) => { try { localStorage.setItem(k,JSON.stringify(v)); } catch(e){} };
+function seed(){
+  const move = SAMPLES_WRITTEN_ON ? -gap(SAMPLES_WRITTEN_ON) : 0, fix = s => s ? shift(s,move) : "";
+  return SAMPLE_APPLICATIONS.map((a,i)=>({...a,id:"sample-"+i,applied:fix(a.applied),due:fix(a.due)}));
+}
+function load(){ const v=read(KEY); return Array.isArray(v) ? v.filter(a=>a&&a.id&&a.company&&STAGES.includes(a.status)) : seed(); }
+
+let apps = load(), filter="All", query="", editing=null, popId=null, undoState=null, toastTimer=0, dragged=null;
+const storedSkills = read(SKILL_KEY);
+const skills = new Set(Array.isArray(storedSkills) ? storedSkills : MY_SKILLS);
+const knows = s => [...skills].some(k=>k.toLowerCase()===s.toLowerCase());
+const score = list => { const lack=list.filter(s=>!knows(s)); return {lack,pct:list.length?Math.round((list.length-lack.length)/list.length*100):0}; };
+const initials = n => { const w=n.trim().split(/\s+/); return w.length>1 ? (w[0][0]+w[1][0]).toUpperCase() : n.trim().slice(0,2); };
+const byId = id => apps.find(a=>a.id===id);
+
+/* Keep existing nodes in place, and add or remove only what changed */
+function sync(box,list,make,paint){
+  const old = new Map([...box.children].map(n=>[n.dataset.key,n]));
+  list.forEach((item,i)=>{
+    let n = old.get(item.id);
+    if(!n){ n=make(item); n.dataset.key=item.id; }
+    old.delete(item.id); paint(n,item);
+    if(box.children[i]!==n) box.insertBefore(n,box.children[i]||null);
+  });
+  old.forEach(n=>n.remove());
+}
+
+/* Build fixed controls once */
+const floors = {}, panes = new Map();
+FLOORS.forEach((s,i)=>{
+  const f = el("div","floor",`<button class="floor-btn" type="button"><b></b><span>${s}</span></button><div class="panes"></div>`);
+  f.dataset.stage=s; f.style.setProperty("--i",FLOORS.length-i); $("tower").append(f);
+  floors[s]={root:f,btn:f.querySelector("button"),count:f.querySelector("b"),box:f.querySelector(".panes")};
+  floors[s].btn.addEventListener("click",()=>{ setFilter(s); $("applications").scrollIntoView({behavior:calm?"auto":"smooth"}); });
+});
+const pills = ["All",...STAGES].map(s=>{
+  const b=el("button","",s); b.type="button"; b.dataset.s=s; b.addEventListener("click",()=>setFilter(s)); $("filters").insertBefore(b,$("shown")); return b;
+});
+const popButtons = STAGES.map(s=>{
+  const li=el("li"), b=el("button","",s); b.type="button"; b.dataset.s=s; b.addEventListener("click",()=>{ const id=popId; closePop(true); moveTo(id,s); }); li.append(b); $("pop-stages").append(li); return b;
+});
+$("f-status").innerHTML = STAGES.map(s=>`<option>${s}</option>`).join("");
+
+/* Building */
+function renderTower(){
+  const before = new Map([...panes].map(([id,n])=>[id,n.getBoundingClientRect()])), first=!before.size;
+  let order=0;
+  [...FLOORS].reverse().forEach(s=>{
+    const f=floors[s], list=apps.filter(a=>a.status===s);
+    f.count.textContent=list.length; f.root.classList.toggle("on",filter===s);
+    f.btn.setAttribute("aria-label",`${s}: ${list.length}. Show in the list`);
+    f.box.querySelectorAll(".empty").forEach(n=>n.remove());
+    list.forEach((a,i)=>{
+      let n=panes.get(a.id);
+      if(!n){
+        n=el("button","pane"); n.type="button"; n.draggable=true; n.dataset.id=a.id; n.style.setProperty("--n",order);
+        n.setAttribute("aria-haspopup","dialog"); n.setAttribute("aria-expanded","false");
+        n.addEventListener("click",()=>popId===a.id?closePop(true):openPop(a.id,n)); panes.set(a.id,n);
+      }
+      order++;
+      n.dataset.s=s; n.textContent=initials(a.company); n.title=a.company+": "+a.role; n.classList.toggle("late",isLate(a));
+      n.setAttribute("aria-label",`${a.company}, ${a.role}, ${s}${isLate(a)?", follow-up overdue":""}. Change status`);
+      if(f.box.children[i]!==n) f.box.insertBefore(n,f.box.children[i]||null);
+    });
+    const slots=Math.max(6,Math.ceil(list.length/6)*6);
+    for(let i=list.length;i<slots;i++){ const e=el("i","pane empty"); e.setAttribute("aria-hidden","true"); f.box.append(e); }
+  });
+  panes.forEach((n,id)=>{ if(!byId(id)){ n.remove(); panes.delete(id); } });
+  if(first||calm) return;
+  panes.forEach((n,id)=>{
+    const b=before.get(id), r=n.getBoundingClientRect();
+    if(!b){ n.animate([{opacity:.2,transform:"scale(.7)"},{opacity:1,transform:"none"}],{duration:520,easing:"cubic-bezier(.3,1.5,.5,1)"}); return; }
+    const x=b.left-r.left,y=b.top-r.top;
+    if(Math.abs(x)+Math.abs(y)>1) n.animate([{transform:`translate(${x}px,${y}px)`,zIndex:4},{transform:"none",zIndex:4}],{duration:720,easing:"cubic-bezier(.2,.8,.2,1)"});
+  });
+}
+
+function renderStats(){
+  const n=s=>apps.filter(a=>a.status===s).length, sent=apps.length-n("Saved"), replies=sent-n("Applied"), late=apps.filter(isLate).length;
+  const put=(id,v)=>{ const e=$(id); v=String(v); if(e.textContent===v) return; const old=e.textContent; e.textContent=v; if(old&&!calm) e.animate([{transform:"translateY(-12px)"},{transform:"none"}],{duration:480,easing:"cubic-bezier(.3,1.5,.5,1)"}); };
+  put("s-total",apps.length); put("s-interviews",n("Interview")); put("s-offers",n("Offer")); put("s-rate",(sent?Math.round(replies/sent*100):0)+"%");
+  $("nudge").textContent = late ? `${late} follow-up${late===1?" is":"s are"} overdue` : "No follow-ups are overdue";
+}
+
+/* Applications */
+function makeRow(a){
+  const tr=el("tr","",`<td><button class="co" type="button" title="Edit details"><i class="pane mini" aria-hidden="true"></i><span></span></button></td><td></td><td class="quiet"></td><td class="quiet"></td><td><select class="status">${STAGES.map(s=>`<option>${s}</option>`).join("")}</select></td><td><div class="score"><span></span><i class="meter" aria-hidden="true"></i></div></td>`);
+  tr.querySelector(".co").addEventListener("click",()=>openForm(a.id));
+  tr.querySelector("select").addEventListener("change",e=>moveTo(a.id,e.target.value));
+  return tr;
+}
+function paintRow(tr,a){
+  const c=tr.children, sel=tr.querySelector("select"), m=tr.querySelector(".meter"), blank=a.match===""||a.match==null;
+  tr.querySelector(".mini").dataset.s=a.status; tr.querySelector(".co span").textContent=a.company;
+  c[1].textContent=a.role; c[2].textContent=a.location||"Not set"; c[3].textContent=a.applied?nice(a.applied):"Not yet";
+  sel.value=a.status; sel.setAttribute("aria-label","Status for "+a.company);
+  tr.querySelector(".score span").textContent=blank?"Not set":a.match+"%"; m.hidden=blank; m.style.setProperty("--m",(blank?0:a.match)+"%");
+  tr.hidden=!((filter==="All"||a.status===filter)&&[a.company,a.role,a.location].join(" ").toLowerCase().includes(query));
+}
+function renderRows(){
+  const list=[...apps].sort((a,b)=>(b.applied||"0").localeCompare(a.applied||"0"));
+  sync($("rows"),list,makeRow,paintRow);
+  const n=[...$("rows").children].filter(r=>!r.hidden).length;
+  pills.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.s===filter)));
+  $("shown").textContent=n+(n===1?" application":" applications");
+  $("table").hidden=!n; $("none").hidden=!!n;
+  $("none").textContent=!apps.length?"The building is empty. Add the first role you have your eye on and its window will appear.":query?"No application matches that search. Try a company, role or city, or choose All.":`Nothing is at ${filter} right now. Choose All to see the rest.`;
+  const samples=apps.some(a=>a.id.startsWith("sample-"));
+  $("sample-text").textContent=samples?"These are sample applications, so you can see how it works. Clear them when you are ready to track your own.":"Want to see the building with its lights on? Bring the sample applications back alongside your own.";
+  $("sample-btn").textContent=samples?"Clear samples":"Restore samples";
+}
+
+/* Follow-ups */
+const whenText = a => { const g=gap(a.due); return nice(a.due)+", "+(g<-1?-g+" days late":g===-1?"1 day late":g===0?"today":g===1?"tomorrow":"in "+g+" days"); };
+function makeDue(a){
+  const li=el("li","due-item",`<div><b></b><p></p><span class="when"></span></div><button class="tick" type="button" title="Mark done"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.500l3.200 3.200L13 4.800"/></svg></button>`);
+  li.querySelector("button").addEventListener("click",()=>{ const x=byId(a.id); if(x) commit(()=>{x.due="";x.action="";},`Follow-up with ${x.company} done.`); });
+  return li;
+}
+function paintDue(li,a){ li.querySelector("b").textContent=a.company; li.querySelector("p").textContent=a.action||"Follow up"; li.querySelector(".when").textContent=whenText(a); li.querySelector("button").setAttribute("aria-label","Mark done: "+a.company); }
+function renderDue(){
+  const all=apps.filter(a=>a.due).sort((a,b)=>a.due.localeCompare(b.due));
+  [["late",all.filter(isLate)],["soon",all.filter(a=>!isLate(a))]].forEach(([id,list])=>{ sync($(id),list,makeDue,paintDue); $("n-"+id).textContent=list.length; $(id+"-clear").hidden=!!list.length; });
+}
+
+/* Quality Picks */
+const picks = QUALITY_PICKS.map((p,i)=>{
+  const root=el("article","pick rv",`<div class="block glass"><div class="pct"><span></span><small>match</small></div><ul class="skills"></ul></div><div class="ground"><h3></h3><p class="quiet"></p><p class="why"></p><p class="learn"></p><button class="btn line" type="button"></button></div>`);
+  root.style.setProperty("--d",i*.09+"s");
+  root.querySelector("h3").textContent=p.role; root.querySelector(".quiet").textContent=p.company+", "+p.location; root.querySelector(".why").textContent=p.why;
+  const windows=p.skills.map(s=>{
+    const li=el("li"), b=el("button","pane skill"), t=el("span"), lit=el("i"); b.type="button"; t.textContent=lit.textContent=s; lit.setAttribute("aria-hidden","true"); b.append(t,lit); li.append(b); root.querySelector(".skills").append(li);
+    b.addEventListener("click",()=>{ if(knows(s)) [...skills].filter(k=>k.toLowerCase()===s.toLowerCase()).forEach(k=>skills.delete(k)); else skills.add(s); write(SKILL_KEY,[...skills]); renderPicks(); });
+    return {s,b,lit};
+  });
+  const save=root.querySelector(".btn");
+  save.addEventListener("click",()=>commit(()=>apps.unshift({id:uid(),pick:p.id,company:p.company,role:p.role,location:p.location,applied:"",status:"Saved",match:score(p.skills).pct,due:plus(NEXT.Saved[0]),action:NEXT.Saved[1]}),`${p.company} added at Saved.`));
+  $("skyline").append(root);
+  return {p,root,windows,save};
+});
+function renderPicks(){
+  picks.forEach(({p,root,windows,save})=>{
+    const r=score(p.skills), on=apps.some(a=>a.pick===p.id);
+    root.querySelector(".pct span").textContent=r.pct+"%";
+    root.querySelector(".learn").textContent=r.lack.length?"To learn: "+r.lack.join(", "):"You have every skill listed.";
+    windows.forEach(w=>{ const k=knows(w.s); w.b.setAttribute("aria-pressed",String(k)); w.b.setAttribute("aria-label",`${w.s}: ${k?"you have this skill":"to learn"}`); });
+    save.disabled=on; save.textContent=on?"In your building":"Save this role"; save.setAttribute("aria-label",(on?"Saved: ":"Save ")+p.role+" at "+p.company);
+  });
+  light();
+}
+
+/* Scroll: the match switches on window by window */
+function light(){
+  const vh=innerHeight;
+  picks.forEach(({root,windows})=>{
+    const block=root.firstElementChild.getBoundingClientRect(), have=windows.filter(w=>knows(w.s));
+    const p=calm?1:clamp((vh*.98-block.bottom+block.height*.55)/(vh*.5));
+    windows.forEach(w=>{ const i=have.indexOf(w); w.lit.style.opacity=i<0?0:clamp((p*(have.length+.5)-i)*2.2); });
+  });
+}
+let ticking=false;
+function onScroll(){
+  if(ticking) return; ticking=true;
+  requestAnimationFrame(()=>{ ticking=false; light(); if(!calm&&scrollY<innerHeight*1.5) $("sky").style.transform=`translateY(${Math.min(scrollY*.14,60)}px)`; });
+}
+addEventListener("scroll",onScroll,{passive:true});
+addEventListener("resize",()=>{ closePop(); onScroll(); });
+
+/* Changes */
+function render(){
+  const f=document.activeElement;
+  renderTower(); renderStats(); renderRows(); renderDue(); renderPicks();
+  if(f&&f!==document.body&&f.isConnected&&document.activeElement!==f) f.focus({preventScroll:true});
+}
+function commit(change,message){
+  const old=JSON.stringify(apps);
+  change(); write(KEY,apps); render(); undoState=old;
+  $("toast-text").textContent=message; $("toast").hidden=false;
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>$("toast").hidden=true,6500);
+}
+function moveTo(id,status){
+  const a=byId(id); if(!a||a.status===status) return;
+  const n=NEXT[status];
+  commit(()=>{
+    a.status=status;
+    if(status==="Saved") a.applied=""; else if(!a.applied) a.applied=today();
+    a.due=n?plus(n[0]):""; a.action=n?n[1]:"";
+  },`${a.company} moved to ${status}.`+(n?` Next step due ${nice(plus(n[0]))}.`:""));
+}
+function setFilter(s){ filter=s; renderRows(); FLOORS.forEach(f=>floors[f].root.classList.toggle("on",f===s)); }
+
+/* Window menu */
+function closePop(refocus){
+  if(!popId) return;
+  const n=panes.get(popId); popId=null; $("pop").hidden=true;
+  if(n){ n.setAttribute("aria-expanded","false"); if(refocus) n.focus({preventScroll:true}); }
+}
+function openPop(id,n){
+  closePop(); const a=byId(id), p=$("pop"); if(!a) return;
+  popId=id; $("pop-name").textContent=a.company; $("pop-role").textContent=a.role;
+  popButtons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.s===a.status)));
+  p.hidden=false; n.setAttribute("aria-expanded","true");
+  const r=n.getBoundingClientRect(), h=p.offsetHeight, w=p.offsetWidth, vw=document.documentElement.clientWidth;
+  p.style.left=Math.max(12,Math.min(r.left,vw-w-12))+"px";
+  p.style.top=scrollY+(r.bottom+h+14>innerHeight&&r.top-h-12>80?r.top-h-12:r.bottom+12)+"px";
+  popButtons[0].focus({preventScroll:true});
+}
+$("pop-edit").addEventListener("click",()=>openForm(popId));
+document.addEventListener("click",e=>{ if(popId&&!e.target.closest("#pop")&&!e.target.closest(".panes button")) closePop(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closePop(true); });
+
+/* Form */
+const form=$("form"), F=form.elements, FIELDS=["company","role","location","status","applied","due","action"];
+const SKILL_TIP="Separate with commas. The match score fills in from your own skills.";
+function syncApplied(){ const saved=F.status.value==="Saved"; $("applied-field").hidden=saved; if(!saved&&!F.applied.value) F.applied.value=today(); }
+function openForm(id){
+  closePop(); editing=id||null; const a=id&&byId(id); form.reset();
+  if(a){ FIELDS.forEach(k=>F[k].value=a[k]||""); F.match.value=a.match==null?"":a.match; }
+  else { F.status.value=STAGES.includes(filter)?filter:"Applied"; F.applied.value=today(); }
+  $("form-title").textContent=a?"Edit application":"Add an application"; $("submit").textContent=a?"Save changes":"Add application";
+  $("remove").hidden=!a; $("due-help").hidden=!!a; $("skill-help").textContent=SKILL_TIP;
+  ["company","role"].forEach(k=>F[k].setCustomValidity(""));
+  syncApplied(); if(!$("dialog").open) $("dialog").showModal();
+}
+document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>openForm()));
+F.status.addEventListener("change",syncApplied);
+F.skills.addEventListener("input",()=>{
+  const list=[...new Set(F.skills.value.split(",").map(s=>s.trim()).filter(Boolean))];
+  if(!list.length){ $("skill-help").textContent=SKILL_TIP; return; }
+  const r=score(list); F.match.value=r.pct;
+  $("skill-help").textContent=`You have ${list.length-r.lack.length} of ${list.length}.`+(r.lack.length?` To learn: ${r.lack.join(", ")}.`:" A full match.");
+});
+["company","role"].forEach(k=>F[k].addEventListener("input",()=>F[k].setCustomValidity("")));
+form.addEventListener("submit",e=>{
+  e.preventDefault();
+  for(const k of ["company","role"]) if(!F[k].value.trim()){ F[k].setCustomValidity("Please fill this in."); F[k].reportValidity(); return; }
+  const v={}; FIELDS.forEach(k=>v[k]=F[k].value.trim());
+  v.match=F.match.value===""?"":Math.round(Number(F.match.value));
+  if(v.status==="Saved") v.applied="";
+  const old=editing&&byId(editing), n=NEXT[v.status];
+  const moved=old&&old.status!==v.status&&(old.due||"")===v.due&&(old.action||"")===v.action;
+  if(moved){ v.due=n?plus(n[0]):""; v.action=n?n[1]:""; }
+  else if(!old&&n&&!v.due){ v.due=plus(n[0]); v.action=v.action||n[1]; }
+  $("dialog").close();
+  if(old) commit(()=>Object.assign(old,v),`${v.company} updated.`);
+  else {
+    query=""; $("q").value=""; if(filter!==v.status) filter="All";
+    commit(()=>apps.unshift({...v,id:uid()}),`${v.company} added at ${v.status}.`);
+  }
+});
+$("cancel").addEventListener("click",()=>$("dialog").close());
+$("remove").addEventListener("click",()=>{ const a=byId(editing); $("dialog").close(); if(a) commit(()=>apps=apps.filter(x=>x!==a),`${a.company} removed.`); });
+
+$("q").addEventListener("input",e=>{ query=e.target.value.trim().toLowerCase(); renderRows(); });
+$("sample-btn").addEventListener("click",()=>{
+  const samples=apps.some(a=>a.id.startsWith("sample-")); filter="All";
+  commit(()=>apps=samples?apps.filter(a=>!a.id.startsWith("sample-")):[...apps,...seed()],samples?"Sample applications cleared.":"Sample applications restored.");
+});
+$("undo").addEventListener("click",()=>{ if(undoState){ apps=JSON.parse(undoState); undoState=null; write(KEY,apps); render(); } $("toast").hidden=true; });
+
+/* Drag a window to another floor, and carry a light with the pointer */
+const tower=$("tower"), clearDrop=()=>FLOORS.forEach(s=>floors[s].root.classList.remove("drop"));
+tower.addEventListener("dragstart",e=>{ const n=e.target.closest&&e.target.closest("[data-id]"); if(!n) return; closePop(); dragged=n.dataset.id; e.dataTransfer.setData("text/plain",dragged); e.dataTransfer.effectAllowed="move"; });
+tower.addEventListener("dragover",e=>{ const f=e.target.closest(".floor"); if(!f||!dragged) return; e.preventDefault(); if(!f.classList.contains("drop")){ clearDrop(); f.classList.add("drop"); } });
+tower.addEventListener("dragleave",e=>{ if(!tower.contains(e.relatedTarget)) clearDrop(); });
+tower.addEventListener("drop",e=>{ const f=e.target.closest(".floor"); if(!f||!dragged) return; e.preventDefault(); clearDrop(); moveTo(dragged,f.dataset.stage); dragged=null; });
+tower.addEventListener("dragend",()=>{ dragged=null; clearDrop(); });
+if(!calm) tower.addEventListener("pointermove",e=>{ const r=tower.getBoundingClientRect(); $("torch").style.transform=`translate(${e.clientX-r.left}px,${e.clientY-r.top}px)`; });
+
+/* Keep two open tabs in step */
+addEventListener("storage",e=>{ if(e.key===KEY){ apps=load(); render(); } });
+
+$("today").textContent="Today is "+new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+$("year").textContent=new Date().getFullYear();
+render();
+setTimeout(()=>tower.classList.remove("boot"),2400);
+
+if("IntersectionObserver" in window&&!calm){
+  document.documentElement.classList.add("js");
+  const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }),{rootMargin:"0px 0px -6% 0px"});
+  document.querySelectorAll(".rv").forEach(n=>io.observe(n));
+}
+</script>
+<script>
+(function() {
+  var API = "https://runnova.ai";
+
+  // ── location.origin IS NOT ALWAYS AN ORIGIN ───────────────────────────────
+  //
+  // The workspace preview renders in <iframe sandbox="allow-scripts …"> with
+  // no allow-same-origin, so the document has an OPAQUE origin and
+  // `location.origin` is the literal string "null" (verified in Chromium).
+  //
+  // This used to assign that string straight into API, so every call became
+  //   fetch("null/api/app/<id>/db/tasks")
+  // which the browser resolves RELATIVE to the document — landing on
+  // /workspace/null/api/... and failing CORS. The database silently did not
+  // work in the preview at all: reads returned nothing, writes were lost, and
+  // the app looked broken for reasons no generated code could be blamed for.
+  //
+  // The <base href> the preview injects points at the real API origin, so
+  // document.baseURI is the reliable answer when location is opaque. If even
+  // that fails, keeping the injected value is better than a URL that cannot
+  // resolve.
+  function novaOrigin() {
+    try {
+      if (location.origin && location.origin !== "null") return location.origin;
+    } catch (e) {}
+    try {
+      var o = new URL(document.baseURI).origin;
+      if (o && o !== "null") return o;
+    } catch (e) {}
+    return API;
+  }
+
+  if (API.indexOf("localhost") !== -1 &&
+      location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+    API = novaOrigin();
+  }
+
+  // RELATIVE WHERE THE PAGE IS GENUINELY SAME-ORIGIN, ABSOLUTE WHERE IT IS
+  // NOT. caddy/Caddyfile defines (nova_routes) with `handle /api/*` proxied to
+  // the backend, and all three host blocks import it -- the apex,
+  // *.runnova.ai, and the catch-all that serves customer domains. So on a
+  // published site a relative /api/... resolves to the right place with no
+  // CORS preflight at all, and keeps resolving after a custom domain is
+  // attached, which a hard-coded host does not.
+  //
+  // The two places it must NOT go relative are the two where the page really
+  // is somewhere else: the preview iframe (opaque origin, location.origin ===
+  // "null") and QA (localhost:8080 inside the sandbox, while the API is on
+  // 8001). Both fall back to the injected absolute base, which is the same
+  // thing novaOrigin() already exists to get right.
+  function novaApiPath(path) {
+    try {
+      var here = location.origin;
+      if (here && here !== "null") {
+        if (API.indexOf(here) === 0) return path;        // already same-origin
+        if (location.hostname !== "localhost" &&
+            location.hostname !== "127.0.0.1" &&
+            API.indexOf("localhost") === -1) return path;  // a published site
+      }
+    } catch (e) {}
+    return API + path;
+  }
+  var PROJECT = "cb3bcf4c-6ce";
+  var DB_PATH = "database.json";
+  var dbCache = null;
+
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  async function loadDB() {
+    if (dbCache) return dbCache;
+    try {
+      var res = await fetch(API + "/api/files/get?project_id=" + encodeURIComponent(PROJECT)
+        + "&path=" + encodeURIComponent(DB_PATH));
+      var data = await res.json();
+      var parsed = data.content ? JSON.parse(data.content) : {};
+      dbCache = (parsed && typeof parsed === "object" && !Array.isArray(parsed)) ? parsed : {};
+    } catch (e) {
+      dbCache = {};
+    }
+    return dbCache;
+  }
+
+  async function saveDB() {
+    var res = await fetch(API + "/api/files/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        project_id: PROJECT,
+        path: DB_PATH,
+        content: JSON.stringify(dbCache, null, 2)
+      })
+    });
+    if (!res.ok) throw new Error("novaDB: failed to persist database.json");
+    return dbCache;
+  }
+
+  function getCollection(db, collection) {
+    if (!db[collection]) db[collection] = [];
+    return db[collection];
+  }
+
+  window.novaDB = {
+    create: async function(collection, data) {
+      var db = await loadDB();
+      var records = getCollection(db, collection);
+      var record = {
+        id: uid(),
+        data: data || {},
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+      records.push(record);
+      await saveDB();
+      return record;
+    },
+    list: async function(collection, opts) {
+      opts = opts || {};
+      var db = await loadDB();
+      var records = getCollection(db, collection).slice();
+      if (opts.order !== "asc") records.reverse();
+      var offset = opts.offset || 0;
+      var limit = opts.limit || records.length;
+      return { total: records.length, records: records.slice(offset, offset + limit) };
+    },
+    get: async function(collection, id) {
+      var db = await loadDB();
+      var records = getCollection(db, collection);
+      var r = records.find(function(x) { return x.id === id; });
+      if (!r) throw new Error("novaDB: record not found: " + id);
+      return r;
+    },
+    update: async function(collection, id, data) {
+      var db = await loadDB();
+      var records = getCollection(db, collection);
+      var r = records.find(function(x) { return x.id === id; });
+      if (!r) throw new Error("novaDB: record not found: " + id);
+      Object.assign(r.data, data || {});
+      r.updated_at = new Date().toISOString();
+      await saveDB();
+      return r;
+    },
+    remove: async function(collection, id) {
+      var db = await loadDB();
+      var records = getCollection(db, collection);
+      var idx = records.findIndex(function(x) { return x.id === id; });
+      if (idx === -1) throw new Error("novaDB: record not found: " + id);
+      records.splice(idx, 1);
+      await saveDB();
+      return { status: "deleted", id: id };
+    },
+    clear: async function(collection) {
+      var db = await loadDB();
+      db[collection] = [];
+      await saveDB();
+      return { status: "cleared" };
+    },
+
+    // ── REAL ACCOUNTS AND QUERIES ────────────────────────────────────────
+    // Everything above stays exactly as it was, because sites published
+    // before this existed have that code inlined in their frozen snapshot
+    // and must keep working. What follows is additive and talks to a real
+    // server-side store: rows are per-user, filtering and sorting happen in
+    // the database, and two visitors no longer overwrite each other.
+    auth: {
+      _key: "novaAppToken:" + PROJECT,
+      // ── localStorage IS NOT ALWAYS AVAILABLE ──────────────────────────────
+      //
+      // The workspace preview renders in a sandboxed frame with an opaque
+      // origin, where touching localStorage throws SecurityError outright
+      // (verified in Chromium — not a quota or private-mode edge case).
+      //
+      // Both accessors used to swallow that and carry on, so signing in
+      // "worked" — the server really did create the account and issue a token
+      // — and then the token was dropped on the floor. token() returned "",
+      // the app was instantly signed out again, and every guarded screen
+      // stayed locked. Auth simply could not be demonstrated in the preview,
+      // which is where people look to decide whether their app works.
+      //
+      // An in-memory fallback keeps the session for the life of the page,
+      // which is exactly the right lifetime for a preview, and changes nothing
+      // on a real origin where localStorage is available and persistence
+      // across reloads is what you want.
+      // ── AND IN MEMORY IS NOT ENOUGH ON ITS OWN ───────────────────────────
+      //
+      // Memory dies at the first reload, and reloading is exactly what a
+      // generated app does the moment somebody signs in — the usual
+      // onSignedIn is window.location.reload(). So the visitor signed in,
+      // the page reloaded to show them their account, the token was gone,
+      // and they were handed the sign-in panel again. The app looked like it
+      // was refusing a password it had just accepted.
+      //
+      // window.name IS the store that works here: it survives a reload and a
+      // same-tab navigation, it is per-tab rather than shared, and it is one
+      // of the few pieces of state an opaque origin still gets to keep. Used
+      // ONLY when localStorage is unavailable, so a real origin behaves
+      // exactly as before — and namespaced + prefixed so it can never be
+      // mistaken for, or clobber, a window name an app set for itself.
+      _mem: "",
+      _nameTag: function() { return "nova.session:" + this._key + "="; },
+      _fromWindowName: function() {
+        try {
+          var tag = this._nameTag();
+          var at = String(window.name || "").indexOf(tag);
+          if (at === -1) return "";
+          return String(window.name).slice(at + tag.length).split("\n")[0];
+        } catch (e) { return ""; }
+      },
+      _toWindowName: function(t) {
+        try {
+          var tag = this._nameTag();
+          var current = String(window.name || "");
+          var at = current.indexOf(tag);
+          if (at !== -1) {
+            var rest = current.slice(at + tag.length);
+            var nl = rest.indexOf("\n");
+            current = current.slice(0, at) + (nl === -1 ? "" : rest.slice(nl + 1));
+          }
+          window.name = t ? (tag + t + "\n" + current) : current;
+        } catch (e) {}
+      },
+      _canPersist: function() {
+        try {
+          localStorage.setItem("nova.probe", "1");
+          localStorage.removeItem("nova.probe");
+          return true;
+        } catch (e) { return false; }
+      },
+      token: function() {
+        try {
+          var v = localStorage.getItem(this._key);
+          if (v) return v;
+        } catch (e) {}
+        var held = this._mem || this._fromWindowName();
+        if (held) return held;
+        // The owner opened the preview "as" a role: a preview-only session the
+        // server put into the page. Published sites never carry one.
+        try { return (window.__NOVA_APP_DB__ && window.__NOVA_APP_DB__.previewSession) || ""; } catch (e) { return ""; }
+      },
+      _store: function(t) {
+        this._mem = t || "";
+        try { if (t) localStorage.setItem(this._key, t); else localStorage.removeItem(this._key); } catch (e) {}
+        if (!this._canPersist()) this._toWindowName(t || "");
+      },
+      signup: async function(email, password, name) {
+        var res = await fetch(API + "/api/app/" + encodeURIComponent(PROJECT) + "/auth/signup", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email, password: password, name: name || "" })
+        });
+        var d = await res.json();
+        if (!res.ok) throw new Error(d.detail || "Sign up failed");
+        this._store(d.token);
+        return d.user;
+      },
+      login: async function(email, password) {
+        var res = await fetch(API + "/api/app/" + encodeURIComponent(PROJECT) + "/auth/login", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email, password: password })
+        });
+        var d = await res.json();
+        if (!res.ok) throw new Error(d.detail || "Login failed");
+        this._store(d.token);
+        return d.user;
+      },
+      user: async function() {
+        if (!this.token()) return null;
+        var res = await fetch(API + "/api/app/" + encodeURIComponent(PROJECT) + "/auth/me", {
+          headers: { "Authorization": "Bearer " + this.token() }
+        });
+        if (!res.ok) return null;
+        return (await res.json()).user;
+      },
+      // ── SIGN IN WITH NOVA (one click, nothing to configure) ──────────────
+      //
+      // Opens NOVA's sign-in in a popup and polls this project's endpoint
+      // until it reports a session. Polling rather than postMessage because
+      // the opener may be a sandboxed preview frame with an opaque origin —
+      // there would be no origin to address the message to, and posting a
+      // session token to "*" is not worth the convenience.
+      //
+      // The popup must be opened SYNCHRONOUSLY inside the click that called
+      // this, or the browser blocks it. So the window is created first and
+      // pointed at the URL once the server answers.
+      withNova: async function() {
+        var popup = window.open("", "nova_signin", "width=520,height=680");
+        if (!popup) throw new Error("Please allow pop-ups to sign in.");
+        try {
+          var startRes = await fetch(
+            API + "/api/app/" + encodeURIComponent(PROJECT) + "/auth/nova/start",
+            { method: "POST" });
+          if (!startRes.ok) throw new Error("Sign-in is unavailable right now.");
+          var start = await startRes.json();
+          // The popup can be severed from us (see below); never let that
+          // abort the flow.
+          try { popup.location.href = start.login_url; } catch (e0) {}
+
+          // popup.closed IS NOT A CANCEL SIGNAL (11 Nov 2026). When the popup
+          // passes through a page sent with Cross-Origin-Opener-Policy (Google
+          // sign-in, which visitors not already logged into NOVA must cross),
+          // Chrome severs the opener relationship and `closed` reads true while
+          // the window is still open -- the old code threw "cancelled" at once.
+          // So keep polling until success, a terminal server error or the
+          // deadline. If it has read closed for a long stretch AND the server
+          // still says pending, the visitor really did close it: give up then.
+          // A severed popup reads closed for the WHOLE sign-in, so the grace
+          // must outlast a real Google login with 2FA, not just a blip.
+          var CLOSED_GRACE = 120 * 1000;
+          var closedSince = 0;
+          var deadline = Date.now() + 3 * 60 * 1000;   // give up after 3 minutes
+          while (Date.now() < deadline) {
+            var isClosed = false;
+            try { isClosed = popup.closed; } catch (e1) { isClosed = true; }
+            if (!isClosed) closedSince = 0;
+            else if (!closedSince) closedSince = Date.now();
+            else if (Date.now() - closedSince > CLOSED_GRACE)
+              throw new Error("Sign-in was cancelled.");
+            await new Promise(function (r) { setTimeout(r, 1200); });
+            var pollRes, d = null;
+            try {
+              pollRes = await fetch(
+                API + "/api/app/" + encodeURIComponent(PROJECT)
+                    + "/auth/nova/poll?session_id=" + encodeURIComponent(start.session_id)
+                    + "&binding=" + encodeURIComponent(start.binding || ""));
+              d = await pollRes.json().catch(function () { return null; });
+            } catch (e3) { continue; }   // network blip: keep trying
+            // TERMINAL: the server says this session is over (the one-time
+            // code is already spent, so polling on can never succeed). Show
+            // its message instead of timing out 3 minutes later. 5xx / 408 /
+            // 429 are transient and keep polling.
+            if (d && d.status === "error")
+              throw new Error(d.message || "Sign-in did not complete. Please try again.");
+            if (!pollRes.ok) {
+              if (pollRes.status >= 500 || pollRes.status === 408 || pollRes.status === 429) continue;
+              throw new Error("Sign-in did not complete. Please try again.");
+            }
+            if (d && d.status === "ok" && d.token) {
+              this._store(d.token);
+              try { popup.close(); } catch (e) {}
+              return d.user;
+            }
+          }
+          throw new Error("Sign-in timed out. Please try again.");
+        } catch (e) {
+          try { if (popup && !popup.closed) popup.close(); } catch (e2) {}
+          throw e;
+        }
+      },
+
+      /** Email a reset link. Always resolves — never says whether the
+       *  address has an account here. */
+      requestPasswordReset: async function(email, returnTo) {
+        var res = await fetch(API + "/api/app/" + encodeURIComponent(PROJECT) + "/auth/password/request", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email, returnTo: returnTo || "" })
+        });
+        var d = await res.json().catch(function () { return {}; });
+        return d.message || "If that address has an account, a reset link is on its way.";
+      },
+
+      /** Spend a reset token and sign in with the new password. */
+      confirmPasswordReset: async function(token, password) {
+        var res = await fetch(API + "/api/app/" + encodeURIComponent(PROJECT) + "/auth/password/confirm", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: token, password: password })
+        });
+        var d = await res.json();
+        if (!res.ok) throw new Error(d.detail || "That reset link is not valid.");
+        this._store(d.token);
+        return d.user;
+      },
+
+      logout: async function() {
+        try {
+          await fetch(API + "/api/app/" + encodeURIComponent(PROJECT) + "/auth/logout", {
+            method: "POST", headers: { "Authorization": "Bearer " + this.token() }
+          });
+        } catch (e) {}
+        this._store("");
+        return true;
+      }
+    },
+
+    // ── FILES ────────────────────────────────────────────────────────────
+    // Uploads go through multipart, not base64 in a record: a 2 MB photo
+    // becomes 2.7 MB of JSON that way, inside a row meant for fields.
+    files: {
+      upload: async function(file) {
+        var fd = new FormData();
+        fd.append("file", file);
+        var res = await fetch(API + "/api/app/" + encodeURIComponent(PROJECT) + "/files", {
+          method: "POST",
+          // No Content-Type: the browser must set the multipart boundary.
+          headers: window.novaDB._authHeaders(),
+          body: fd
+        });
+        var d = await res.json().catch(function () { return {}; });
+        if (!res.ok) throw new Error(d.detail || "Upload failed");
+        d.url = API + d.url;   // absolute, so it works in an <img src loading="lazy" decoding="async"> anywhere
+        return d;
+      },
+      list: async function(opts) {
+        opts = opts || {};
+        var qs = "?limit=" + (opts.limit || 50) + "&offset=" + (opts.offset || 0);
+        if (opts.mine) qs += "&mine=true";
+        var res = await fetch(API + "/api/app/" + encodeURIComponent(PROJECT) + "/files" + qs, {
+          headers: window.novaDB._authHeaders()
+        });
+        if (!res.ok) throw new Error("novaDB: could not list files");
+        var d = await res.json();
+        (d.files || []).forEach(function (f) { f.url = API + f.url; });
+        return d;
+      },
+      remove: async function(id) {
+        var res = await fetch(API + "/api/app/" + encodeURIComponent(PROJECT)
+          + "/files/" + encodeURIComponent(id), {
+          method: "DELETE", headers: window.novaDB._authHeaders()
+        });
+        if (!res.ok) throw new Error("novaDB: delete failed");
+        return await res.json();
+      }
+    },
+
+    _authHeaders: function(extra) {
+      var h = extra || {};
+      var t = window.novaDB.auth.token();
+      if (t) h["Authorization"] = "Bearer " + t;
+      return h;
+    },
+
+    /** This project's id. Exported because a page cannot construct one of
+     *  Nova's own URLs without it, and every helper below needs it. */
+    projectId: PROJECT,
+
+    /**
+     * Outside services the owner connected — Shopify, Stripe, WordPress and
+     * the rest — read through Nova, which holds the credentials server-side.
+     *
+     * THE PAGE NEVER SEES A KEY AND NEVER CALLS A PROVIDER. It asks Nova,
+     * Nova asks the provider with a credential read on the server, and what
+     * comes back is field-scoped. A token in client JavaScript is a token in
+     * view-source.
+     *
+     * NOTHING HERE THROWS. A connector is the one part of a generated site
+     * that can be switched off by somebody else, at any time, without a
+     * rebuild — so "the owner disconnected Shopify this morning" arrives as a
+     * value to branch on rather than an exception that blanks the page. Every
+     * call answers { ok, status, data, error }.
+     */
+    connectors: {
+      /** What is connected right now, and what each may be asked for. */
+      list: async function() {
+        return await window.novaDB.connectors._call("GET", "/connectors", null);
+      },
+      /** A public read: connectors.read("shopify", "products", {limit: 24}) */
+      read: async function(connectorId, resource, params) {
+        var qs = "";
+        var given = params || {};
+        for (var k in given) {
+          if (!Object.prototype.hasOwnProperty.call(given, k)) continue;
+          if (given[k] === undefined || given[k] === null) continue;
+          qs += (qs ? "&" : "?") + encodeURIComponent(k) + "=" +
+                encodeURIComponent(given[k]);
+        }
+        return await window.novaDB.connectors._call(
+          "GET",
+          "/connectors/" + encodeURIComponent(connectorId) + "/" +
+            encodeURIComponent(resource) + qs,
+          null);
+      },
+      /** Something happening in the owner's account. Needs their write grant;
+       *  answers status 403 without it. */
+      action: async function(connectorId, name, body) {
+        return await window.novaDB.connectors._call(
+          "POST",
+          "/connectors/" + encodeURIComponent(connectorId) + "/" +
+            encodeURIComponent(name),
+          body || {});
+      },
+
+      _call: async function(method, path, body) {
+        var url = novaApiPath("/api/app/" + encodeURIComponent(PROJECT) + path);
+        var init = { method: method,
+                     headers: window.novaDB._authHeaders(
+                       body ? { "Content-Type": "application/json" } : {}) };
+        if (body) init.body = JSON.stringify(body);
+        var res;
+        try {
+          res = await fetch(url, init);
+        } catch (e) {
+          // The network, not the provider. Same shape either way, so a page
+          // has one branch instead of two.
+          return { ok: false, status: 0, data: null,
+                   error: "could not reach the service" };
+        }
+        var payload = null;
+        try { payload = await res.json(); } catch (e) {}
+        if (!res.ok) {
+          return { ok: false, status: res.status, data: payload,
+                   error: (payload && (payload.detail || payload.error)) ||
+                          ("request failed (" + res.status + ")") };
+        }
+        // A read can answer 200 with {ok: false} when the provider itself
+        // failed. That is not an error in the call, and the distinction is
+        // worth keeping: the site is reachable, the shop is not.
+        if (payload && payload.ok === false) {
+          return { ok: false, status: res.status, data: payload,
+                   error: payload.error || "that service could not be reached" };
+        }
+        return { ok: true, status: res.status, data: payload, error: "" };
+      }
+    },
+
+    /** Server-backed create. Rows created while signed in belong to that user. */
+    add: async function(collection, data) {
+      var res = await fetch(API + "/api/app/" + encodeURIComponent(PROJECT) + "/db/" + encodeURIComponent(collection), {
+        method: "POST",
+        headers: window.novaDB._authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ data: data })
+      });
+      if (!res.ok) throw new Error("novaDB: create failed");
+      return await res.json();
+    },
+
+    /** One record by id, or null. */
+    one: async function(collection, id) {
+      var res = await fetch(API + "/api/app/" + encodeURIComponent(PROJECT) + "/db/"
+        + encodeURIComponent(collection) + "/" + encodeURIComponent(id), {
+        headers: window.novaDB._authHeaders()
+      });
+      if (res.status === 404 || res.status === 403) return null;
+      if (!res.ok) throw new Error("novaDB: read failed");
+      return await res.json();
+    },
+
+    /** Server-backed query.
+     *  opts: {limit, offset, order, mine, whereKey, whereValue, where, sort, search} */
+    query: async function(collection, opts) {
+      opts = opts || {};
+      var qs = "?limit=" + (opts.limit || 50) + "&offset=" + (opts.offset || 0) +
+               "&order=" + (opts.order || "desc");
+      if (opts.mine) qs += "&mine=true";
+      if (opts.whereKey) {
+        qs += "&where_key=" + encodeURIComponent(opts.whereKey) +
+              "&where_value=" + encodeURIComponent(opts.whereValue == null ? "" : opts.whereValue);
+      }
+      if (opts.where && typeof opts.where === "object") {
+        qs += "&where=" + encodeURIComponent(JSON.stringify(opts.where));
+      }
+      if (opts.sort)   qs += "&sort=" + encodeURIComponent(opts.sort);
+      if (opts.search) qs += "&search=" + encodeURIComponent(opts.search);
+      var res = await fetch(API + "/api/app/" + encodeURIComponent(PROJECT) + "/db/" + encodeURIComponent(collection) + qs, {
+        headers: window.novaDB._authHeaders()
+      });
+      if (!res.ok) throw new Error("novaDB: query failed");
+      return await res.json();
+    },
+
+    edit: async function(collection, id, data) {
+      var res = await fetch(API + "/api/app/" + encodeURIComponent(PROJECT) + "/db/" + encodeURIComponent(collection) + "/" + encodeURIComponent(id), {
+        method: "PATCH",
+        headers: window.novaDB._authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ data: data })
+      });
+      if (!res.ok) throw new Error("novaDB: update failed");
+      return await res.json();
+    },
+
+    drop: async function(collection, id) {
+      var res = await fetch(API + "/api/app/" + encodeURIComponent(PROJECT) + "/db/" + encodeURIComponent(collection) + "/" + encodeURIComponent(id), {
+        method: "DELETE", headers: window.novaDB._authHeaders()
+      });
+      if (!res.ok) throw new Error("novaDB: delete failed");
+      return await res.json();
+    }
+  };
+
+  // ── OWNER HAND-OFF ───────────────────────────────────────────────────────
+  // NOVA opens the site with #nova_owner=<one-time code>. Strip it from the
+  // address FIRST so it never lingers in history or a copied link, then trade
+  // it for the owner's session. Failures stay in the console only.
+  try {
+    var m = /[#&]nova_owner=([^&]+)/.exec(location.hash || "");
+    if (m) {
+      var code = decodeURIComponent(m[1]);
+      try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+      fetch(API + "/api/app/" + encodeURIComponent(PROJECT) + "/auth/owner-exchange", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: code })
+      }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (x) {
+          if (x.ok && x.d && x.d.token) {
+            window.novaDB.auth._store(x.d.token);
+            try { window.dispatchEvent(new CustomEvent("nova:auth", { detail: x.d.user })); } catch (e) {}
+            // The page has usually rendered as a signed-out visitor by now;
+            // load it again so it shows the owner's admin view.
+            try { location.reload(); } catch (e) {}
+          } else if (window.console) console.warn("novaDB: owner sign-in did not complete");
+        })
+        .catch(function () { if (window.console) console.warn("novaDB: owner sign-in did not complete"); });
+    }
+  } catch (e) {}
+})();
+</script>
+<script>
+(function() {
+  var API = "https://runnova.ai";
+  // LIVE-SITE FALLBACK: the base is baked in at build time on the builder's
+  // machine (usually localhost:8001). If a visitor is viewing this page from
+  // any other host while API still says localhost, localhost is THEIR
+  // machine -- assume the page is served from the backend's own origin
+  // instead so healing keeps working on deployed sites.
+  // A sandboxed preview frame has no origin at all: hostname "" and origin the
+  // string "null", which made every heal ask "null/api/assets/resolve" under
+  // the page's own path (Rosa's Bakery 2026-10-23). Only a real origin wins.
+  if (API.indexOf("localhost") !== -1 && location.hostname &&
+      location.origin && location.origin !== "null" &&
+      location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+    API = location.origin;
+  }
+  var PROJECT = "cb3bcf4c-6ce";
+
+  window.__novaAssetHeals = window.__novaAssetHeals || [];
+
+  var _pending = [];             // in-flight resolve tasks; __novaHealAssets awaits these
+  var _resolveCache = {};      // filename -> Promise<string|null>, dedupes concurrent requests
+  var _permanentlyFailed = {}; // filename -> true, never retry within this page load
+
+  function basename(path) {
+    if (!path) return "";
+    var clean = path.split("?")[0].split("#")[0];
+    var parts = clean.split("/");
+    return parts[parts.length - 1] || "";
+  }
+
+  function looksLikeAssetPath(path) {
+    if (!path) return false;
+    // Never touch already-absolute external URLs (http(s)://, data:, blob:)
+    // -- those failing is a different, real problem we should NOT mask.
+    if (/^(https?:)?\/\//i.test(path)) return false;
+    if (path.indexOf("data:") === 0 || path.indexOf("blob:") === 0) return false;
+    return true;
+  }
+
+  // NOVA'S OWN GENERATED MEDIA IS NEVER A PLACEHOLDER. A clip and its posters
+  // live under `media/` (`/public/media/` on a plain HTML build), written by
+  // the cinematic pipeline -- they are the real files, not a guess at one.
+  // Nothing the resolver has can stand in for them: its only answer for an
+  // anonymous visitor is a gradient, and swapping a working poster for that
+  // turned every frame of a generated-video site grey. A clip that genuinely
+  // fails to load is left as it is, where the gap can be seen and fixed.
+  //
+  // Matched on the engine's own content-addressed name (`v` + 16 hex, see
+  // core/cinematic_media.media_id_for), not on `media/` alone: a placeholder
+  // a model invented under /media/ is still a placeholder and still heals.
+  function isEngineMedia(path) {
+    var clean = String(path || "").split("?")[0].split("#")[0];
+    return /(^|\/)media\/v[0-9a-f]{16}(-poster(-mobile)?)?\.[a-z0-9]+$/i.test(clean);
+  }
+
+  // WHICH PLACEHOLDERS MAY BE ANSWERED WITH A PICTURE. Mirrors
+  // `core/asset_kinds.py` -- the server side of this same decision. Every
+  // fallback below, and every fallback the resolve endpoint has, is an IMAGE,
+  // and this healer fires for <video> and <source> elements too. Without this
+  // test a `.mp4` that failed to load was replaced by a JPEG: a video element
+  // that can only fire `error` again, permanently, because each element is
+  // marked heal-attempted exactly once.
+  var IMAGE_EXTS = /\.(jpg|jpeg|png|webp|gif|avif|svg|bmp|ico)$/i;
+  // A name with NO extension is an image, as `kind_for` decides server-side.
+  var ANY_EXT = /\.[a-z0-9]+$/i;
+  function imageFallbackAllowed(filename) {
+    var name = filename || "";
+    return !ANY_EXT.test(name) || IMAGE_EXTS.test(name);
+  }
+
+  // THE QUIET LAST RESORT: a soft neutral gradient, inline. Never a random
+  // photograph (one served a sea cave for a dinner plate) and never the
+  // broken-image glyph -- a slot that loads, in a colour that reads as chosen.
+  var PLACEHOLDER = "data:image/svg+xml;base64," + btoa(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" ' +
+    'preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" y1="0" ' +
+    'x2="1" y2="1"><stop offset="0" stop-color="#ece9e4"/><stop offset="1" ' +
+    'stop-color="#c9c3ba"/></linearGradient></defs>' +
+    '<rect width="1200" height="800" fill="url(#g)"/></svg>');
+
+  // A ROOT PATH UNDER A <base> THAT IS NOT THE ROOT. A root-relative path ignores
+  // the base, so in a published frame it asks the API host's own root and
+  // misses the file the build wrote under the deployment. The same path under
+  // the base is that file. Null when there is no such base (a real origin, QA,
+  // a plain page), so nothing changes where the path already worked.
+  function underBase(url) {
+    try {
+      if (!document.querySelector("base[href]")) return null;
+      var base = new URL(document.baseURI);
+      var u = new URL(url, base.href);
+      if (u.origin !== base.origin) return null;
+      if (base.pathname === "/" || u.pathname.indexOf(base.pathname) === 0) return null;
+      var local = new URL(u.pathname.replace(/^\/+/, "") + u.search, base.href).href;
+      return local === u.href ? null : local;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // The project's own file first, then the resolver.
+  function localThenResolve(url, filename, altHint) {
+    var local = underBase(url);
+    if (!local) return resolveAsset(filename, altHint);
+    return probeImage(local).then(function(ok) {
+      return ok ? local : resolveAsset(filename, altHint);
+    });
+  }
+
+  function resolveAsset(filename, altHint) {
+    if (_permanentlyFailed[filename]) return Promise.resolve(null);
+    if (_resolveCache[filename]) return _resolveCache[filename];
+
+    var url = API + "/api/assets/resolve?project_id=" + encodeURIComponent(PROJECT)
+      + "&filename=" + encodeURIComponent(filename)
+      + (altHint ? "&alt=" + encodeURIComponent(altHint.slice(0, 200)) : "");
+
+    // NO CREDENTIALS, DELIBERATELY. The resolver reads no session to decide
+    // anything -- an anonymous caller gets an answer, not a refusal. Sending
+    // cookies only bought the authenticated stock search over the generation
+    // fallback, and it cost far more than that: a credentialed cross-origin
+    // request can only be answered by an allowlisted origin, so every heal
+    // from QA (http://localhost:8080) and from the sandboxed preview
+    // (Origin: null) was refused at the preflight and reported to the user as
+    // a fault in their site. Anonymous, the request is answerable from
+    // anywhere -- see _ANON_CORS_EXACT_PATHS in server.py.
+    var p = fetch(url)
+      .then(function(res) {
+        if (!res.ok) throw new Error("resolve failed: " + res.status);
+        return res.json();
+      })
+      .then(function(data) {
+        if (data && data.url) return data.url;
+        // `{"url": null, "source": "unresolved"}` is the server saying it has
+        // no source for this MEDIUM (see core/asset_kinds.py). That is a
+        // final answer, not a failure to retry or paper over.
+        if (data && data.source === "unresolved") {
+          _permanentlyFailed[filename] = true;
+          return null;
+        }
+        throw new Error("no url in response");
+      })
+      .catch(function() {
+        // NEVER leave an empty image: if the resolve API itself is down, the
+        // slot gets the local gradient -- the same answer every time, and
+        // nothing fetched from anywhere.
+        //
+        // IMAGES ONLY. A video/model/audio placeholder gets no answer at all:
+        // an empty slot is a gap someone can fix, a picture in a <video> is not.
+        if (!imageFallbackAllowed(filename)) {
+          _permanentlyFailed[filename] = true;
+          return null;
+        }
+        return PLACEHOLDER;
+      });
+
+    _resolveCache[filename] = p;
+    return p;
+  }
+
+  function recordHeal(kind, filename, originalPath, resolvedUrl) {
+    window.__novaAssetHeals.push({
+      kind: kind,               // "img" | "video" | "source" | "poster" | "background"
+      filename: filename,
+      original: originalPath,
+      resolved: resolvedUrl,
+      healed_at: Date.now()
+    });
+  }
+
+  function healImgOrVideoLike(el) {
+    if (!el || el.getAttribute("data-nova-heal-attempted") === "1") return;
+    el.setAttribute("data-nova-heal-attempted", "1");
+
+    var rawPath = el.getAttribute("src");
+    if (!looksLikeAssetPath(rawPath)) return;
+    if (isEngineMedia(rawPath)) return;
+
+    var filename = basename(rawPath);
+    if (!filename) return;
+
+    var altHint = el.getAttribute("alt") || el.getAttribute("aria-label") || "";
+    var kind = el.tagName === "VIDEO" ? "video" : el.tagName === "SOURCE" ? "source" : "img";
+
+    var task = (kind === "img"
+        ? localThenResolve(rawPath, filename, altHint)
+        : resolveAsset(filename, altHint)).then(function(resolvedUrl) {
+      if (!resolvedUrl) return;
+      el.setAttribute("src", resolvedUrl);
+      recordHeal(kind, filename, rawPath, resolvedUrl);
+      // <source> elements need their parent <video>/<picture> reloaded
+      // to actually pick up the new src.
+      var parent = el.parentElement;
+      if (el.tagName === "SOURCE" && parent && typeof parent.load === "function") {
+        parent.load();
+      }
+    });
+    _pending.push(task);
+  }
+
+  function healPoster(el) {
+    if (!el || el.getAttribute("data-nova-heal-poster-attempted") === "1") return;
+    el.setAttribute("data-nova-heal-poster-attempted", "1");
+
+    var rawPath = el.getAttribute("poster");
+    if (!looksLikeAssetPath(rawPath)) return;
+    if (isEngineMedia(rawPath)) return;
+    var filename = basename(rawPath);
+    if (!filename) return;
+
+    // ONLY A POSTER THAT ACTUALLY FAILS. The rescan reaches every <video> with
+    // a poster, and this used to replace each one unconditionally -- a poster
+    // that had loaded fine became whatever the resolver answered, which for a
+    // visitor is a gradient. A <video> fires no error for a broken poster, so
+    // the image itself is asked first.
+    var task = probeImage(rawPath).then(function(ok) {
+      if (ok) return null;
+      return resolveAsset(filename, "video poster image");
+    }).then(function(resolvedUrl) {
+      if (!resolvedUrl) return;
+      el.setAttribute("poster", resolvedUrl);
+      recordHeal("poster", filename, rawPath, resolvedUrl);
+    });
+    _pending.push(task);
+  }
+
+  function probeImage(url) {
+    return new Promise(function(resolve) {
+      var probe = new Image();
+      probe.onload = function() { resolve(true); };
+      probe.onerror = function() { resolve(false); };
+      probe.src = url;
+    });
+  }
+
+  function extractBackgroundUrl(computedValue) {
+    // computedValue is a CSS url(), quoted or not, absolute or relative.
+    // (No example path here: this script is injected into every page, and
+    // the asset pass reads a page's text -- an example would be fetched.)
+    var m = /url\((['"]?)(.*?)\1\)/.exec(computedValue || "");
+    return m ? m[2] : null;
+  }
+
+  function scanBackgrounds() {
+    var elements = document.querySelectorAll("*");
+    var tasks = [];
+    for (var i = 0; i < elements.length; i++) {
+      var el = elements[i];
+      if (el.getAttribute("data-nova-heal-bg-attempted") === "1") continue;
+
+      var style = window.getComputedStyle(el);
+      var bgImage = style.backgroundImage;
+      if (!bgImage || bgImage === "none") continue;
+
+      var bgUrl = extractBackgroundUrl(bgImage);
+      if (!bgUrl || !looksLikeAssetPath(bgUrl) || isEngineMedia(bgUrl)) continue;
+
+      el.setAttribute("data-nova-heal-bg-attempted", "1");
+      var filename = basename(bgUrl);
+      if (!filename) continue;
+
+      (function(el, bgUrl, filename) {
+        var task = probeImage(bgUrl).then(function(ok) {
+          if (ok) return; // background already loads fine, nothing to heal
+          return localThenResolve(bgUrl, filename, "background image").then(function(resolvedUrl) {
+            if (!resolvedUrl) return;
+            el.style.setProperty("background-image", "url(\"" + resolvedUrl + "\")", "important");
+            recordHeal("background", filename, bgUrl, resolvedUrl);
+          });
+        });
+        tasks.push(task);
+      })(el, bgUrl, filename);
+    }
+    return Promise.all(tasks);
+  }
+
+  function rescanBrokenMediaAlreadyInDom() {
+    // Catches elements whose error event fired before this script attached
+    // its listeners -- rare, but possible if media was already cached-broken.
+    var media = document.querySelectorAll("img, video");
+    for (var i = 0; i < media.length; i++) {
+      var el = media[i];
+      var isBroken = el.tagName === "IMG"
+        ? (el.complete && el.naturalWidth === 0 && el.getAttribute("src"))
+        : (el.error && el.getAttribute("src"));
+      if (isBroken) {
+        healImgOrVideoLike(el);
+      }
+      if (el.tagName === "VIDEO" && el.getAttribute("poster")) {
+        healPoster(el);
+      }
+    }
+    return Promise.resolve();
+  }
+
+  // Capture-phase listener on document catches 'error' events from any
+  // descendant <img loading="lazy" decoding="async">/<video>/<source>. Media error events don't bubble, but
+  // capture-phase traversal still reaches ancestor listeners regardless --
+  // this is what lets one listener cover every element without per-element
+  // wiring, no matter how the element or its src was created.
+  document.addEventListener("error", function(e) {
+    var el = e.target;
+    if (!el || !el.tagName) return;
+    if (el.tagName === "IMG" || el.tagName === "VIDEO" || el.tagName === "SOURCE") {
+      healImgOrVideoLike(el);
+    }
+  }, true);
+
+  // window.__novaHealAssets(): explicit, awaitable entry point. QA calls
+  // this after page load + interaction instead of racing a fixed sleep
+  // against unpredictable image-search/generation latency. Real visitors
+  // get it automatically via autoRun() below.
+  window.__novaHealAssets = function() {
+    return rescanBrokenMediaAlreadyInDom()
+      .then(scanBackgrounds)
+      .then(function() { return Promise.all(_pending); })
+      .then(function() { return window.__novaAssetHeals; });
+  };
+
+  function autoRun() {
+    setTimeout(function() {
+      window.__novaHealAssets();
+    }, 1200);
+  }
+  if (document.readyState === "complete") {
+    autoRun();
+  } else {
+    window.addEventListener("load", autoRun);
+  }
+})();
+</script>
+</body>
+</html>
